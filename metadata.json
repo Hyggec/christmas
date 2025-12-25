@@ -1,0 +1,7 @@
+{
+  "name": "Grand Luxury Tree React",
+  "description": "A high-performance 3D Christmas tree visualizer with gesture control and photo memories.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
