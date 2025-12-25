@@ -13,15 +13,15 @@
 
 export const LOCAL_PHOTOS = [
   // Placeholder random images (Replace these lines with your local paths)
-  "/resources/img/1(1).jpg",
-  "/resources/img/1(2).jpg",
-  "/resources/img/1(3).jpg",
-  "/resources/img/1(4).jpg",
-  "/resources/img/1(5).jpg",
-  "/resources/img/1(6).jpg",
-  "/resources/img/1(7).jpg",
-  "/resources/img/1(8).jpg",
-  // Exam:
+  "/resources/img/1 (1).jpg",
+  "/resources/img/1 (2).jpg",
+  "/resources/img/1 (3).jpg",
+  "/resources/img/1 (4).jpg",
+  "/resources/img/1 (5).jpg",
+  "/resources/img/1 (6).jpg",
+  "/resources/img/1 (7).jpg",
+  "/resources/img/1 (8).jpg",
+  // Exam: 
   // "/photos/my_family_photo.jpg",
 ];
 
@@ -34,7 +34,7 @@ export const LOCAL_PHOTOS = [
 // ------------------------------------------
 
 // Current: Placeholder royalty-free track
-export const LOCAL_MUSIC = "/resources/music/we-wish-you-a-merry-christmas-short-454802.mp3";
+export const LOCAL_MUSIC = "/resources/music/bgm.mp3";
 
 // ------------------------------------------
 // 3. SCENE CONFIGURATION (DO NOT CHANGE TREE LOOK)

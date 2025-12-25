@@ -30,7 +30,7 @@ class Particle {
         this.posScatter = new THREE.Vector3();
         this.baseScale = m.scale.x;
         this.photoId = null;
-        
+
         const s = (t === 'PHOTO') ? 0.3 : 2.0;
         this.spinSpeed = new THREE.Vector3(
             (Math.random() - 0.5) * s,
@@ -63,7 +63,7 @@ class Particle {
 
     update(dt: number, mode: string, ft: THREE.Object3D | null, camera: THREE.Camera, groupMatrix: THREE.Matrix4, focusType: number, elapsedTime: number) {
         let tg = this.posTree;
-        
+
         if (mode === 'SCATTER') {
             tg = this.posScatter;
         } else if (mode === 'FOCUS') {
@@ -74,7 +74,7 @@ class Particle {
                 if (focusType === 1) off.set(-4, 2, 35);
                 else if (focusType === 2) off.set(3, 0, 32);
                 else if (focusType === 3) off.set(0, -2.5, 30);
-                
+
                 // Inverse transformation to account for group rotation
                 const im = new THREE.Matrix4().copy(groupMatrix).invert();
                 tg = off.applyMatrix4(im);
@@ -134,7 +134,7 @@ interface ExperienceProps {
 export const Experience: React.FC<ExperienceProps> = ({ setIsLoaded, setMusicPlayingState, musicTrigger, replayTrigger, cameraVisible }) => {
     const mountRef = useRef<HTMLDivElement>(null);
     const audioRef = useRef<HTMLAudioElement | null>(null);
-    
+
     // Game State stored in Ref to avoid re-renders
     const stateRef = useRef({
         mode: 'TREE', // TREE, SCATTER, FOCUS
@@ -151,11 +151,28 @@ export const Experience: React.FC<ExperienceProps> = ({ setIsLoaded, setMusicPla
         audio.loop = true;
         audio.volume = 0.5;
         audioRef.current = audio;
+        const unlockAudio = () => {
+            if (audioRef.current) {
+                audioRef.current.play().then(() => {
+                    console.log("用户交互检测成功，音乐开始播放");
+                    setMusicPlayingState(true); // 通知 React 状态已播放
+                }).catch(e => {
+                    console.log("依然无法播放，等待下一次点击");
+                });
+            }
+            // 移除监听器，确保只触发一次
+            window.removeEventListener('click', unlockAudio);
+            window.removeEventListener('keydown', unlockAudio);
+        };
+
+        // 监听点击和按键
+        window.addEventListener('click', unlockAudio);
+        window.addEventListener('keydown', unlockAudio);
 
         // --- Init Three.js ---
         const width = window.innerWidth;
         const height = window.innerHeight;
-        
+
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(APP_CONFIG.colors.bg);
         scene.fog = new THREE.FogExp2(APP_CONFIG.colors.bg, 0.01);
@@ -168,7 +185,7 @@ export const Experience: React.FC<ExperienceProps> = ({ setIsLoaded, setMusicPla
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.toneMapping = THREE.ReinhardToneMapping;
         renderer.toneMappingExposure = 2.2;
-        
+
         if (mountRef.current) {
             mountRef.current.appendChild(renderer.domElement);
         }
@@ -179,7 +196,7 @@ export const Experience: React.FC<ExperienceProps> = ({ setIsLoaded, setMusicPla
         bloomPass.threshold = 0.7;
         bloomPass.strength = 0.45;
         bloomPass.radius = 0.4;
-        
+
         const composer = new EffectComposer(renderer);
         composer.addPass(renderPass);
         composer.addPass(bloomPass);
@@ -192,14 +209,14 @@ export const Experience: React.FC<ExperienceProps> = ({ setIsLoaded, setMusicPla
         const mainGroup = new THREE.Group();
         scene.add(mainGroup);
         const photoMeshGroup = new THREE.Group();
-        
+
         // Particles
         const particleSystem: Particle[] = [];
 
         // Lighting
         const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
         scene.add(ambientLight);
-        
+
         const pointLight = new THREE.PointLight(0xffaa00, 2, 20);
         pointLight.position.set(0, 5, 0);
         mainGroup.add(pointLight);
@@ -220,7 +237,7 @@ export const Experience: React.FC<ExperienceProps> = ({ setIsLoaded, setMusicPla
 
         // Texture Generation (Candy Cane)
         const canvas = document.createElement('canvas');
-        canvas.width = 128; 
+        canvas.width = 128;
         canvas.height = 128;
         const ctx = canvas.getContext('2d');
         if (ctx) {
@@ -243,53 +260,53 @@ export const Experience: React.FC<ExperienceProps> = ({ setIsLoaded, setMusicPla
 
         // Create Particles
         const createParticles = () => {
-             const sg = new THREE.SphereGeometry(0.5, 32, 32); 
-             const bg = new THREE.BoxGeometry(0.55, 0.55, 0.55); 
-             const curve = new THREE.CatmullRomCurve3([
-                 new THREE.Vector3(0, -0.5, 0), 
-                 new THREE.Vector3(0, 0.3, 0), 
-                 new THREE.Vector3(0.1, 0.5, 0), 
-                 new THREE.Vector3(0.3, 0.4, 0)
-            ]); 
-             const cg = new THREE.TubeGeometry(curve, 16, 0.08, 8, false);
+            const sg = new THREE.SphereGeometry(0.5, 32, 32);
+            const bg = new THREE.BoxGeometry(0.55, 0.55, 0.55);
+            const curve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, -0.5, 0),
+                new THREE.Vector3(0, 0.3, 0),
+                new THREE.Vector3(0.1, 0.5, 0),
+                new THREE.Vector3(0.3, 0.4, 0)
+            ]);
+            const cg = new THREE.TubeGeometry(curve, 16, 0.08, 8, false);
 
-             const gm = new THREE.MeshStandardMaterial({ color: APP_CONFIG.colors.champagneGold, metalness: 1, roughness: 0.1, envMapIntensity: 2, emissive: 0x443300, emissiveIntensity: 0.3 });
-             const grm = new THREE.MeshStandardMaterial({ color: APP_CONFIG.colors.deepGreen, metalness: 0.2, roughness: 0.8, emissive: 0x002200, emissiveIntensity: 0.2 });
-             const rm = new THREE.MeshPhysicalMaterial({ color: APP_CONFIG.colors.accentRed, metalness: 0.3, roughness: 0.2, clearcoat: 1, emissive: 0x330000 });
-             const cm = new THREE.MeshStandardMaterial({ map: caneTexture, roughness: 0.4 });
+            const gm = new THREE.MeshStandardMaterial({ color: APP_CONFIG.colors.champagneGold, metalness: 1, roughness: 0.1, envMapIntensity: 2, emissive: 0x443300, emissiveIntensity: 0.3 });
+            const grm = new THREE.MeshStandardMaterial({ color: APP_CONFIG.colors.deepGreen, metalness: 0.2, roughness: 0.8, emissive: 0x002200, emissiveIntensity: 0.2 });
+            const rm = new THREE.MeshPhysicalMaterial({ color: APP_CONFIG.colors.accentRed, metalness: 0.3, roughness: 0.2, clearcoat: 1, emissive: 0x330000 });
+            const cm = new THREE.MeshStandardMaterial({ map: caneTexture, roughness: 0.4 });
 
-             for (let i = 0; i < APP_CONFIG.particles.count; i++) { 
-                 const r = Math.random(); 
-                 let m, t; 
-                 if (r < 0.4) { m = new THREE.Mesh(bg, grm); t = 'BOX'; } 
-                 else if (r < 0.7) { m = new THREE.Mesh(bg, gm); t = 'GOLD_BOX'; } 
-                 else if (r < 0.92) { m = new THREE.Mesh(sg, gm); t = 'GOLD_SPHERE'; } 
-                 else if (r < 0.97) { m = new THREE.Mesh(sg, rm); t = 'RED'; } 
-                 else { m = new THREE.Mesh(cg, cm); t = 'CANE'; } 
-                 
-                 const s = 0.4 + Math.random() * 0.5; 
-                 m.scale.set(s, s, s); 
-                 m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); 
-                 mainGroup.add(m); 
-                 particleSystem.push(new Particle(m, t, false)); 
+            for (let i = 0; i < APP_CONFIG.particles.count; i++) {
+                const r = Math.random();
+                let m, t;
+                if (r < 0.4) { m = new THREE.Mesh(bg, grm); t = 'BOX'; }
+                else if (r < 0.7) { m = new THREE.Mesh(bg, gm); t = 'GOLD_BOX'; }
+                else if (r < 0.92) { m = new THREE.Mesh(sg, gm); t = 'GOLD_SPHERE'; }
+                else if (r < 0.97) { m = new THREE.Mesh(sg, rm); t = 'RED'; }
+                else { m = new THREE.Mesh(cg, cm); t = 'CANE'; }
+
+                const s = 0.4 + Math.random() * 0.5;
+                m.scale.set(s, s, s);
+                m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+                mainGroup.add(m);
+                particleSystem.push(new Particle(m, t, false));
             }
-             
-             // Star on Top
-             const st = new THREE.Mesh(new THREE.OctahedronGeometry(1.2, 0), new THREE.MeshStandardMaterial({ color: 0xffdd88, emissive: 0xffaa00, emissiveIntensity: 1, metalness: 1, roughness: 0 })); 
-             st.position.set(0, APP_CONFIG.particles.treeHeight / 2 + 1.2, 0); 
-             mainGroup.add(st); 
-             mainGroup.add(photoMeshGroup);
+
+            // Star on Top
+            const st = new THREE.Mesh(new THREE.OctahedronGeometry(1.2, 0), new THREE.MeshStandardMaterial({ color: 0xffdd88, emissive: 0xffaa00, emissiveIntensity: 1, metalness: 1, roughness: 0 }));
+            st.position.set(0, APP_CONFIG.particles.treeHeight / 2 + 1.2, 0);
+            mainGroup.add(st);
+            mainGroup.add(photoMeshGroup);
         };
 
         // Create Dust
         const createDust = () => {
-             const g = new THREE.TetrahedronGeometry(0.08, 0); 
-             const m = new THREE.MeshBasicMaterial({ color: 0xffeebb, transparent: true, opacity: 0.8 }); 
-             for (let i = 0; i < APP_CONFIG.particles.dustCount; i++) { 
-                 const ms = new THREE.Mesh(g, m); 
-                 ms.scale.setScalar(0.5 + Math.random()); 
-                 mainGroup.add(ms); 
-                 particleSystem.push(new Particle(ms, 'DUST', true)); 
+            const g = new THREE.TetrahedronGeometry(0.08, 0);
+            const m = new THREE.MeshBasicMaterial({ color: 0xffeebb, transparent: true, opacity: 0.8 });
+            for (let i = 0; i < APP_CONFIG.particles.dustCount; i++) {
+                const ms = new THREE.Mesh(g, m);
+                ms.scale.setScalar(0.5 + Math.random());
+                mainGroup.add(ms);
+                particleSystem.push(new Particle(ms, 'DUST', true));
             }
         };
 
@@ -303,30 +320,30 @@ export const Experience: React.FC<ExperienceProps> = ({ setIsLoaded, setMusicPla
                     const texture = new THREE.Texture(img);
                     texture.colorSpace = THREE.SRGBColorSpace;
                     texture.needsUpdate = true;
-                    
-                    const aspect = img.width / img.height; 
-                    let w = 1.2, h = 1.2; 
-                    if (aspect > 1) h = w / aspect; 
+
+                    const aspect = img.width / img.height;
+                    let w = 1.2, h = 1.2;
+                    if (aspect > 1) h = w / aspect;
                     else w = h * aspect;
-                    
-                    const fg = new THREE.BoxGeometry(w + 0.2, h + 0.2, 0.05); 
-                    const fm = new THREE.MeshStandardMaterial({ color: 0xc5a059, metalness: 0.6, roughness: 0.5, envMapIntensity: 0.5 }); 
-                    const f = new THREE.Mesh(fg, fm); 
-                    
-                    const pg = new THREE.PlaneGeometry(w, h); 
-                    const pm = new THREE.MeshBasicMaterial({ map: texture }); 
-                    const p = new THREE.Mesh(pg, pm); 
-                    p.position.z = 0.04; 
-                    
-                    const g = new THREE.Group(); 
-                    g.add(f); 
-                    g.add(p); 
-                    const s = 0.8; 
-                    g.scale.set(s, s, s); 
-                    photoMeshGroup.add(g); 
-                    
-                    const pt = new Particle(g, 'PHOTO', false); 
-                    pt.photoId = `local_${index}`; 
+
+                    const fg = new THREE.BoxGeometry(w + 0.2, h + 0.2, 0.05);
+                    const fm = new THREE.MeshStandardMaterial({ color: 0xc5a059, metalness: 0.6, roughness: 0.5, envMapIntensity: 0.5 });
+                    const f = new THREE.Mesh(fg, fm);
+
+                    const pg = new THREE.PlaneGeometry(w, h);
+                    const pm = new THREE.MeshBasicMaterial({ map: texture });
+                    const p = new THREE.Mesh(pg, pm);
+                    p.position.z = 0.04;
+
+                    const g = new THREE.Group();
+                    g.add(f);
+                    g.add(p);
+                    const s = 0.8;
+                    g.scale.set(s, s, s);
+                    photoMeshGroup.add(g);
+
+                    const pt = new Particle(g, 'PHOTO', false);
+                    pt.photoId = `local_${index}`;
                     particleSystem.push(pt);
                 };
             });
@@ -336,22 +353,22 @@ export const Experience: React.FC<ExperienceProps> = ({ setIsLoaded, setMusicPla
         let snowInstancedMesh: THREE.InstancedMesh;
         let snowDummy = new THREE.Object3D();
         let snowData: { vy: number, rx: number, ry: number, rz: number }[] = [];
-        
+
         const createSnow = () => {
             const g = new THREE.IcosahedronGeometry(APP_CONFIG.snow.sizeBase, 0);
             const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.15, transmission: 0.9, thickness: 0.5, envMapIntensity: 1.5, clearcoat: 1, clearcoatRoughness: 0.1, ior: 1.33 });
-            snowInstancedMesh = new THREE.InstancedMesh(g, m, APP_CONFIG.snow.count); 
+            snowInstancedMesh = new THREE.InstancedMesh(g, m, APP_CONFIG.snow.count);
             snowInstancedMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-            
+
             for (let i = 0; i < APP_CONFIG.snow.count; i++) {
                 snowDummy.position.set((Math.random() - 0.5) * APP_CONFIG.snow.range, Math.random() * APP_CONFIG.snow.range, (Math.random() - 0.5) * APP_CONFIG.snow.range);
                 snowDummy.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
-                const s = 0.5 + Math.random() * APP_CONFIG.snow.sizeVar; 
-                snowDummy.scale.set(s, s, s); 
+                const s = 0.5 + Math.random() * APP_CONFIG.snow.sizeVar;
+                snowDummy.scale.set(s, s, s);
                 snowDummy.updateMatrix();
                 snowInstancedMesh.setMatrixAt(i, snowDummy.matrix);
                 snowData.push({ vy: (Math.random() * 0.5 + 0.8), rx: (Math.random() - 0.5) * 2, ry: (Math.random() - 0.5) * 2, rz: (Math.random() - 0.5) * 2 });
-            } 
+            }
             scene.add(snowInstancedMesh);
         }
 
@@ -360,11 +377,11 @@ export const Experience: React.FC<ExperienceProps> = ({ setIsLoaded, setMusicPla
         createDust();
         createPhotos();
         createSnow();
-        
+
         // --- MediaPipe Logic ---
         let handLandmarker: HandLandmarker | undefined;
         let videoElement: HTMLVideoElement | null = document.getElementById('webcam-video') as HTMLVideoElement;
-        
+
         const initMediaPipe = async () => {
             try {
                 const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm");
@@ -376,17 +393,17 @@ export const Experience: React.FC<ExperienceProps> = ({ setIsLoaded, setMusicPla
                     runningMode: "VIDEO",
                     numHands: 1
                 });
-                
+
                 // Get Camera
                 if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-                   const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-                   if (videoElement) {
-                       videoElement.srcObject = stream;
-                       videoElement.onloadedmetadata = () => {
-                           videoElement?.play();
-                           predictWebcam();
-                       };
-                   }
+                    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                    if (videoElement) {
+                        videoElement.srcObject = stream;
+                        videoElement.onloadedmetadata = () => {
+                            videoElement?.play();
+                            predictWebcam();
+                        };
+                    }
                 }
             } catch (e) {
                 console.warn("MediaPipe init failed", e);
@@ -400,48 +417,48 @@ export const Experience: React.FC<ExperienceProps> = ({ setIsLoaded, setMusicPla
                 // Draw to canvas for preview
                 const canvas = document.getElementById('webcam-canvas') as HTMLCanvasElement;
                 if (canvas && videoElement.readyState >= 2) {
-                     const ctx = canvas.getContext('2d');
-                     ctx?.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+                    const ctx = canvas.getContext('2d');
+                    ctx?.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
                 }
 
                 const results = handLandmarker.detectForVideo(videoElement, performance.now());
-                
+
                 // Update Webcam status dot
                 const camStatus = document.getElementById('cam-status');
                 if (results.landmarks.length > 0) {
-                     camStatus?.classList.add('bg-green-500', 'shadow-green-500');
-                     camStatus?.classList.remove('bg-red-900', 'shadow-red-900');
-                     
-                     // Process Gesture
-                     const lm = results.landmarks[0];
-                     stateRef.current.hand.detected = true;
-                     stateRef.current.hand.x = (lm[9].x - 0.5) * 2;
-                     stateRef.current.hand.y = (lm[9].y - 0.5) * 2;
-                     
-                     const thumb = lm[4];
-                     const index = lm[8];
-                     const wrist = lm[0];
-                     const middle = lm[12];
-                     
-                     const pinchDist = Math.hypot(thumb.x - index.x, thumb.y - index.y);
-                     const openDist = Math.hypot(middle.x - wrist.x, middle.y - wrist.y);
-                     
-                     if (stateRef.current.mode === 'FOCUS') {
-                         if (pinchDist > 0.1) stateRef.current.mode = 'SCATTER';
-                     } else {
-                         if (pinchDist < 0.05) triggerPhotoGrab();
-                         else if (openDist > 0.4) stateRef.current.mode = 'SCATTER';
-                         else if (openDist < 0.2) stateRef.current.mode = 'TREE';
-                     }
+                    camStatus?.classList.add('bg-green-500', 'shadow-green-500');
+                    camStatus?.classList.remove('bg-red-900', 'shadow-red-900');
+
+                    // Process Gesture
+                    const lm = results.landmarks[0];
+                    stateRef.current.hand.detected = true;
+                    stateRef.current.hand.x = (lm[9].x - 0.5) * 2;
+                    stateRef.current.hand.y = (lm[9].y - 0.5) * 2;
+
+                    const thumb = lm[4];
+                    const index = lm[8];
+                    const wrist = lm[0];
+                    const middle = lm[12];
+
+                    const pinchDist = Math.hypot(thumb.x - index.x, thumb.y - index.y);
+                    const openDist = Math.hypot(middle.x - wrist.x, middle.y - wrist.y);
+
+                    if (stateRef.current.mode === 'FOCUS') {
+                        if (pinchDist > 0.1) stateRef.current.mode = 'SCATTER';
+                    } else {
+                        if (pinchDist < 0.05) triggerPhotoGrab();
+                        else if (openDist > 0.4) stateRef.current.mode = 'SCATTER';
+                        else if (openDist < 0.2) stateRef.current.mode = 'TREE';
+                    }
                 } else {
-                     stateRef.current.hand.detected = false;
-                     camStatus?.classList.remove('bg-green-500', 'shadow-green-500');
-                     camStatus?.classList.add('bg-red-900', 'shadow-red-900');
+                    stateRef.current.hand.detected = false;
+                    camStatus?.classList.remove('bg-green-500', 'shadow-green-500');
+                    camStatus?.classList.add('bg-red-900', 'shadow-red-900');
                 }
             }
             requestAnimationFrame(predictWebcam);
         };
-        
+
         // Start MediaPipe
         initMediaPipe();
 
@@ -457,7 +474,7 @@ export const Experience: React.FC<ExperienceProps> = ({ setIsLoaded, setMusicPla
                 p.mesh.getWorldPosition(pos);
                 const sp = pos.project(camera);
                 const d = Math.hypot(sp.x, sp.y);
-                
+
                 if (sp.z < 1 && d < APP_CONFIG.interaction.grabRadius) {
                     if (d < minDist) {
                         minDist = d;
@@ -489,7 +506,7 @@ export const Experience: React.FC<ExperienceProps> = ({ setIsLoaded, setMusicPla
             if (code === 'Space') { e.preventDefault(); stateRef.current.mode = 'TREE'; }
             if (k === 'z') stateRef.current.mode = 'SCATTER';
             if (k === 'x') triggerPhotoGrab();
-            
+
             if (code === 'ArrowUp') stateRef.current.manualRotate.x = -1;
             if (code === 'ArrowDown') stateRef.current.manualRotate.x = 1;
             if (code === 'ArrowLeft') stateRef.current.manualRotate.y = -1;
@@ -497,10 +514,10 @@ export const Experience: React.FC<ExperienceProps> = ({ setIsLoaded, setMusicPla
         };
 
         const onKeyUp = (e: KeyboardEvent) => {
-             const code = e.code;
-             if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
-                 stateRef.current.manualRotate = { x: 0, y: 0 };
-             }
+            const code = e.code;
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
+                stateRef.current.manualRotate = { x: 0, y: 0 };
+            }
         };
 
         window.addEventListener('resize', onWindowResize);
@@ -509,7 +526,7 @@ export const Experience: React.FC<ExperienceProps> = ({ setIsLoaded, setMusicPla
 
         // --- Animation Loop ---
         const clock = new THREE.Clock();
-        
+
         const animate = () => {
             const dt = clock.getDelta();
             const et = clock.getElapsedTime();
@@ -522,19 +539,19 @@ export const Experience: React.FC<ExperienceProps> = ({ setIsLoaded, setMusicPla
                         snowInstancedMesh.getMatrixAt(i, snowDummy.matrix);
                         snowDummy.matrix.decompose(snowDummy.position, snowDummy.quaternion, snowDummy.scale);
                         const d = snowData[i];
-                        
+
                         snowDummy.position.y -= d.vy * APP_CONFIG.snow.speed * dt;
                         snowDummy.position.x += Math.sin(et * 0.5 + i) * 2.5 * dt;
                         snowDummy.position.z += Math.cos(et * 0.3 + i) * 1.5 * dt;
-                        
+
                         snowDummy.rotation.x += d.rx * dt;
                         snowDummy.rotation.y += d.ry * dt;
                         snowDummy.rotation.z += d.rz * dt;
-                        
+
                         if (snowDummy.position.y < -25) {
-                             snowDummy.position.y = 40;
-                             snowDummy.position.x = (Math.random() - 0.5) * APP_CONFIG.snow.range;
-                             snowDummy.position.z = (Math.random() - 0.5) * APP_CONFIG.snow.range;
+                            snowDummy.position.y = 40;
+                            snowDummy.position.x = (Math.random() - 0.5) * APP_CONFIG.snow.range;
+                            snowDummy.position.z = (Math.random() - 0.5) * APP_CONFIG.snow.range;
                         }
                         snowDummy.updateMatrix();
                         snowInstancedMesh.setMatrixAt(i, snowDummy.matrix);
@@ -556,10 +573,10 @@ export const Experience: React.FC<ExperienceProps> = ({ setIsLoaded, setMusicPla
                 const s = APP_CONFIG.interaction.rotationSpeed;
                 const hx = stateRef.current.hand.x;
                 const hy = stateRef.current.hand.y;
-                
+
                 if (hx > th) stateRef.current.rotation.y -= s * dt * (hx - th);
                 else if (hx < -th) stateRef.current.rotation.y -= s * dt * (hx + th);
-                
+
                 if (hy < -th) stateRef.current.rotation.x += s * dt * (-hy - th);
                 else if (hy > th) stateRef.current.rotation.x -= s * dt * (hy - th);
             } else {
@@ -576,7 +593,7 @@ export const Experience: React.FC<ExperienceProps> = ({ setIsLoaded, setMusicPla
 
             // Particle Updates
             particleSystem.forEach(p => p.update(dt, stateRef.current.mode, stateRef.current.focusTarget, camera, mainGroup.matrixWorld, stateRef.current.focusType, et));
-            
+
             composer.render();
             requestAnimationFrame(animate);
         };
@@ -585,30 +602,30 @@ export const Experience: React.FC<ExperienceProps> = ({ setIsLoaded, setMusicPla
         setIsLoaded(true);
 
         return () => {
-             // Cleanup
-             window.removeEventListener('resize', onWindowResize);
-             window.removeEventListener('keydown', onKeyDown);
-             window.removeEventListener('keyup', onKeyUp);
-             if (audioRef.current) audioRef.current.pause();
-             if (mountRef.current) mountRef.current.innerHTML = '';
-             // We don't strictly stop the loop here for simplicity in this port, 
-             // but strictly speaking we should cancelAnimationFrame.
+            // Cleanup
+            window.removeEventListener('resize', onWindowResize);
+            window.removeEventListener('keydown', onKeyDown);
+            window.removeEventListener('keyup', onKeyUp);
+            if (audioRef.current) audioRef.current.pause();
+            if (mountRef.current) mountRef.current.innerHTML = '';
+            // We don't strictly stop the loop here for simplicity in this port, 
+            // but strictly speaking we should cancelAnimationFrame.
         };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []); // Only run once on mount
 
     // --- React State Reactions (Music / Camera) ---
     useEffect(() => {
         if (musicTrigger > 0 && audioRef.current) {
-             if (audioRef.current.paused) {
-                 audioRef.current.play();
-                 setMusicPlayingState(true);
-             } else {
-                 audioRef.current.pause();
-                 setMusicPlayingState(false);
-             }
+            if (audioRef.current.paused) {
+                audioRef.current.play();
+                setMusicPlayingState(true);
+            } else {
+                audioRef.current.pause();
+                setMusicPlayingState(false);
+            }
         }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [musicTrigger]);
 
     useEffect(() => {
@@ -617,7 +634,7 @@ export const Experience: React.FC<ExperienceProps> = ({ setIsLoaded, setMusicPla
             audioRef.current.play();
             setMusicPlayingState(true);
         }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [replayTrigger]);
 
 
